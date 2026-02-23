@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediCitas — Sistema de Gestión de Citas Médicas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628; --teal: #0d9488; --teal-light: #14b8a6;
+    --cream: #fafaf7; --warm: #f5f0e8; --accent: #e85d04;
+    --text: #1a2332; --muted: #6b7280; --border: #e5e7eb;
+    --white: #ffffff; --success: #059669; --danger: #dc2626;
+    --card-shadow: 0 4px 24px rgba(10,22,40,0.10);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--text); overflow-x:hidden; }
+  .screen { display:none; min-height:100vh; }
+  .screen.active { display:block; }
+
+  /* NAV */
+  nav { background:var(--navy); padding:0 2.5rem; display:flex; align-items:center; justify-content:space-between; height:68px; position:sticky; top:0; z-index:100; }
+  .logo { font-family:'DM Serif Display',serif; color:var(--white); font-size:1.5rem; }
+  .logo span { color:var(--teal-light); }
+  nav ul { list-style:none; display:flex; gap:2rem; }
+  nav ul li a { color:rgba(255,255,255,.75); text-decoration:none; font-size:.9rem; font-weight:500; transition:color .2s; cursor:pointer; }
+  nav ul li a:hover, nav ul li a.active { color:var(--teal-light); }
+  .nav-btn { background:var(--teal); color:white; border:none; padding:.5rem 1.3rem; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s; }
+  .nav-btn:hover { background:var(--teal-light); }
+  .nav-admin-btn { background:transparent; color:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.2); padding:.4rem 1rem; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s; margin-right:.5rem; }
+  .nav-admin-btn:hover { color:white; border-color:rgba(255,255,255,.5); }
+  .nav-admin-btn.logged { color:#f97316; border-color:rgba(249,115,22,.4); }
+
+  /* HERO */
+  .hero { background:linear-gradient(135deg,var(--navy) 0%,#12294d 60%,#0d3b4f 100%); padding:100px 2.5rem 80px; text-align:center; position:relative; overflow:hidden; }
+  .hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 120%,rgba(13,148,136,.35),transparent); }
+  .hero-badge { display:inline-flex; align-items:center; gap:.5rem; background:rgba(20,184,166,.15); border:1px solid rgba(20,184,166,.3); color:var(--teal-light); padding:.35rem 1rem; border-radius:100px; font-size:.82rem; font-weight:600; margin-bottom:1.8rem; position:relative; }
+  .hero h1 { font-family:'DM Serif Display',serif; font-size:clamp(2.4rem,5vw,4rem); color:white; line-height:1.1; margin-bottom:1.5rem; position:relative; }
+  .hero h1 em { color:var(--teal-light); font-style:italic; }
+  .hero p { color:rgba(255,255,255,.68); font-size:1.1rem; max-width:560px; margin:0 auto 2.5rem; line-height:1.7; position:relative; }
+  .hero-btns { display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; position:relative; }
+  .btn-primary { background:var(--teal); color:white; border:none; padding:.85rem 2.2rem; border-radius:10px; font-size:1rem; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s,transform .15s; }
+  .btn-primary:hover { background:var(--teal-light); transform:translateY(-1px); }
+  .btn-outline { background:transparent; color:white; border:1.5px solid rgba(255,255,255,.35); padding:.85rem 2.2rem; border-radius:10px; font-size:1rem; font-weight:500; cursor:pointer; font-family:'DM Sans',sans-serif; transition:border-color .2s,background .2s; }
+  .btn-outline:hover { border-color:var(--teal-light); background:rgba(20,184,166,.1); }
+  .stats-bar { display:flex; justify-content:center; gap:3rem; flex-wrap:wrap; background:var(--white); padding:1.5rem 2.5rem; border-bottom:1px solid var(--border); }
+  .stat { text-align:center; }
+  .stat strong { display:block; font-size:1.6rem; color:var(--navy); font-family:'DM Serif Display',serif; }
+  .stat span { font-size:.82rem; color:var(--muted); font-weight:500; }
+  .section { padding:60px 2.5rem; max-width:1100px; margin:0 auto; }
+  .section-label { font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--teal); margin-bottom:.6rem; }
+  .section-title { font-family:'DM Serif Display',serif; font-size:2rem; color:var(--navy); margin-bottom:2.5rem; }
+  .features-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem; }
+  .feature-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:1.8rem; transition:box-shadow .2s,transform .2s; }
+  .feature-card:hover { box-shadow:var(--card-shadow); transform:translateY(-3px); }
+  .feature-icon { width:50px; height:50px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem; }
+  .icon-teal { background:rgba(13,148,136,.1); } .icon-navy { background:rgba(10,22,40,.08); } .icon-accent { background:rgba(232,93,4,.1); }
+  .feature-card h3 { font-size:1.05rem; font-weight:600; margin-bottom:.5rem; color:var(--navy); }
+  .feature-card p { font-size:.88rem; color:var(--muted); line-height:1.6; }
+
+  /* PAGE HEADER */
+  .page-header { background:var(--navy); padding:3rem 2.5rem 2.5rem; }
+  .page-header .breadcrumb { color:rgba(255,255,255,.5); font-size:.82rem; margin-bottom:.8rem; display:flex; align-items:center; gap:.5rem; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:2.2rem; color:white; }
+  .page-header p { color:rgba(255,255,255,.6); margin-top:.5rem; }
+
+  /* APPOINTMENT */
+  .appointment-layout { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1fr 360px; gap:2rem; padding:2rem 2.5rem; }
+  .form-card, .summary-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:2rem; }
+  .form-card h3 { font-size:1.1rem; font-weight:600; color:var(--navy); margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+  .steps { display:flex; margin-bottom:2rem; }
+  .step { flex:1; text-align:center; position:relative; padding:.5rem .3rem; }
+  .step::after { content:''; position:absolute; top:16px; left:60%; right:-10%; height:2px; background:var(--border); }
+  .step:last-child::after { display:none; }
+  .step-num { width:32px; height:32px; border-radius:50%; background:var(--border); color:var(--muted); display:inline-flex; align-items:center; justify-content:center; font-size:.82rem; font-weight:700; margin-bottom:.4rem; position:relative; z-index:1; }
+  .step.active .step-num { background:var(--teal); color:white; }
+  .step.done .step-num { background:var(--success); color:white; }
+  .step-label { font-size:.72rem; color:var(--muted); font-weight:500; }
+  .step.active .step-label { color:var(--teal); font-weight:600; }
+  .form-group { margin-bottom:1.3rem; }
+  .form-group label { display:block; font-size:.85rem; font-weight:600; color:var(--navy); margin-bottom:.4rem; }
+  .form-group input, .form-group select, .form-group textarea { width:100%; padding:.75rem 1rem; border:1.5px solid var(--border); border-radius:10px; font-size:.9rem; font-family:'DM Sans',sans-serif; color:var(--text); background:var(--cream); transition:border-color .2s,box-shadow .2s; outline:none; }
+  .form-group input:focus, .form-group select:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(13,148,136,.12); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .doctors-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:.5rem; }
+  .doctor-card { border:1.5px solid var(--border); border-radius:12px; padding:1rem; cursor:pointer; transition:border-color .2s,background .2s; }
+  .doctor-card:hover { border-color:var(--teal); background:rgba(13,148,136,.04); }
+  .doctor-card.selected { border-color:var(--teal); background:rgba(13,148,136,.07); }
+  .doctor-avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--navy),var(--teal)); display:flex; align-items:center; justify-content:center; color:white; font-size:1.1rem; margin-bottom:.7rem; }
+  .doctor-card h4 { font-size:.88rem; font-weight:600; color:var(--navy); }
+  .doctor-card span { font-size:.78rem; color:var(--teal); font-weight:500; }
+  .doctor-avail { font-size:.72rem; color:var(--success); margin-top:.3rem; }
+  .time-slots { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.5rem; }
+  .slot { padding:.4rem .9rem; border:1.5px solid var(--border); border-radius:8px; font-size:.82rem; font-weight:500; cursor:pointer; transition:all .15s; background:var(--cream); }
+  .slot:hover { border-color:var(--teal); color:var(--teal); }
+  .slot.selected { background:var(--teal); color:white; border-color:var(--teal); }
+  .slot.unavailable { opacity:.4; cursor:not-allowed; text-decoration:line-through; }
+  .summary-card { position:sticky; top:88px; height:fit-content; }
+  .summary-card h3 { font-size:1rem; font-weight:700; color:var(--navy); margin-bottom:1.2rem; padding-bottom:.8rem; border-bottom:1px solid var(--border); }
+  .summary-item { display:flex; justify-content:space-between; margin-bottom:.8rem; font-size:.85rem; }
+  .summary-item span:first-child { color:var(--muted); }
+  .summary-item span:last-child { font-weight:600; color:var(--navy); }
+  .summary-divider { border:none; border-top:1px solid var(--border); margin:1rem 0; }
+
+  /* DASHBOARD */
+  .dashboard-layout { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 68px); }
+  .sidebar { background:var(--navy); padding:2rem 1.2rem; }
+  .sidebar .user-info { text-align:center; margin-bottom:2rem; padding-bottom:1.5rem; border-bottom:1px solid rgba(255,255,255,.1); }
+  .user-avatar { width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,var(--teal),var(--teal-light)); display:flex; align-items:center; justify-content:center; color:white; font-size:1.5rem; margin:0 auto 1rem; }
+  .sidebar .user-info h4 { color:white; font-size:.95rem; font-weight:600; }
+  .sidebar .user-info span { color:rgba(255,255,255,.5); font-size:.78rem; }
+  .sidebar-nav { list-style:none; }
+  .sidebar-nav li { margin-bottom:.3rem; }
+  .sidebar-nav li a { display:flex; align-items:center; gap:.7rem; color:rgba(255,255,255,.6); text-decoration:none; font-size:.88rem; font-weight:500; padding:.65rem .9rem; border-radius:10px; cursor:pointer; transition:all .2s; }
+  .sidebar-nav li a:hover { background:rgba(255,255,255,.07); color:white; }
+  .sidebar-nav li a.active { background:rgba(13,148,136,.25); color:var(--teal-light); }
+  .dashboard-main { padding:2rem; background:var(--cream); overflow-y:auto; }
+  .dashboard-header { margin-bottom:2rem; }
+  .dashboard-header h2 { font-family:'DM Serif Display',serif; font-size:1.8rem; color:var(--navy); }
+  .dashboard-header p { color:var(--muted); font-size:.9rem; margin-top:.3rem; }
+  .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; margin-bottom:2rem; }
+  .metric-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:1.4rem; display:flex; align-items:center; gap:1rem; }
+  .metric-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; }
+  .metric-card h3 { font-size:1.6rem; font-weight:700; color:var(--navy); font-family:'DM Serif Display',serif; }
+  .metric-card p { font-size:.8rem; color:var(--muted); font-weight:500; margin-top:.1rem; }
+  .upcoming-section { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:1.5rem; margin-bottom:1.5rem; }
+  .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem; }
+  .section-header h3 { font-size:1rem; font-weight:700; color:var(--navy); }
+  .section-header a { font-size:.82rem; color:var(--teal); font-weight:600; text-decoration:none; cursor:pointer; }
+  .appointment-item { display:flex; align-items:center; gap:1.2rem; padding:1rem; border:1px solid var(--border); border-radius:12px; margin-bottom:.8rem; transition:box-shadow .2s; }
+  .appointment-item:hover { box-shadow:0 2px 12px rgba(0,0,0,.07); }
+  .appt-date { text-align:center; min-width:52px; background:var(--warm); border-radius:10px; padding:.5rem .4rem; }
+  .appt-date strong { display:block; font-size:1.3rem; color:var(--navy); font-family:'DM Serif Display',serif; line-height:1; }
+  .appt-date span { font-size:.68rem; color:var(--muted); text-transform:uppercase; font-weight:600; }
+  .appt-info { flex:1; }
+  .appt-info h4 { font-size:.9rem; font-weight:600; color:var(--navy); }
+  .appt-info p { font-size:.8rem; color:var(--muted); margin-top:.2rem; }
+  .appt-time { font-size:.8rem; font-weight:600; color:var(--teal); }
+  .badge { padding:.25rem .7rem; border-radius:100px; font-size:.72rem; font-weight:700; }
+  .badge-green { background:rgba(5,150,105,.1); color:var(--success); }
+  .badge-yellow { background:rgba(245,158,11,.1); color:#d97706; }
+  .badge-blue { background:rgba(59,130,246,.1); color:#3b82f6; }
+  .notification-bar { background:linear-gradient(135deg,rgba(13,148,136,.08),rgba(13,148,136,.03)); border:1px solid rgba(13,148,136,.2); border-radius:12px; padding:1rem 1.3rem; display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+  .notification-bar .notif-icon { font-size:1.5rem; }
+  .notification-bar p { font-size:.85rem; }
+  .notification-bar p strong { color:var(--teal); }
+
+  /* DOCTORS PAGE */
+  .doctors-page { padding:2rem 2.5rem; max-width:1100px; margin:0 auto; }
+  .filters { display:flex; gap:.8rem; flex-wrap:wrap; margin-bottom:2rem; }
+  .filter-btn { padding:.5rem 1.2rem; border-radius:100px; border:1.5px solid var(--border); background:var(--white); color:var(--muted); font-size:.83rem; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .15s; }
+  .filter-btn:hover, .filter-btn.active { border-color:var(--teal); color:var(--teal); background:rgba(13,148,136,.06); }
+  .doctors-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.3rem; }
+  .doc-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:1.5rem; transition:box-shadow .2s,transform .2s; position:relative; }
+  .doc-card:hover { box-shadow:var(--card-shadow); transform:translateY(-2px); }
+  .doc-header { display:flex; gap:1rem; align-items:center; margin-bottom:1rem; }
+  .doc-avatar-lg { width:56px; height:56px; border-radius:14px; background:linear-gradient(135deg,var(--navy),var(--teal)); display:flex; align-items:center; justify-content:center; color:white; font-size:1.4rem; flex-shrink:0; }
+  .doc-card h3 { font-size:.95rem; font-weight:700; color:var(--navy); }
+  .doc-card .specialty { font-size:.8rem; color:var(--teal); font-weight:600; }
+  .doc-card .rating { font-size:.78rem; color:var(--muted); margin-top:.2rem; }
+  .doc-tags { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
+  .tag { background:var(--warm); color:var(--text); font-size:.72rem; font-weight:600; padding:.2rem .6rem; border-radius:6px; }
+  .doc-footer { display:flex; justify-content:space-between; align-items:center; padding-top:1rem; border-top:1px solid var(--border); }
+  .doc-footer span { font-size:.8rem; color:var(--muted); }
+  .btn-sm { background:var(--teal); color:white; border:none; padding:.45rem 1.1rem; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s; }
+  .btn-sm:hover { background:var(--teal-light); }
+  /* Botón eliminar en tarjeta (solo en modo admin) */
+  .btn-delete-card { position:absolute; top:.8rem; right:.8rem; background:rgba(220,38,38,.08); color:var(--danger); border:1px solid rgba(220,38,38,.18); width:28px; height:28px; border-radius:8px; font-size:.8rem; cursor:pointer; display:none; align-items:center; justify-content:center; transition:all .2s; font-weight:700; line-height:1; }
+  .btn-delete-card:hover { background:var(--danger); color:white; }
+  body.admin-mode .btn-delete-card { display:flex; }
+
+  /* ══ ADMIN PANEL ══ */
+  .admin-layout { display:grid; grid-template-columns:260px 1fr; min-height:calc(100vh - 68px); }
+  .admin-sidebar { background:linear-gradient(180deg,#0a1628 0%,#0f2240 100%); padding:2rem 1.2rem; border-right:1px solid rgba(255,255,255,.06); }
+  .admin-badge { display:inline-flex; align-items:center; gap:.5rem; background:rgba(232,93,4,.15); border:1px solid rgba(232,93,4,.3); color:#f97316; padding:.35rem .9rem; border-radius:100px; font-size:.72rem; font-weight:700; margin-bottom:1.5rem; text-transform:uppercase; letter-spacing:1px; }
+  .admin-user-info { margin-bottom:2rem; padding-bottom:1.5rem; border-bottom:1px solid rgba(255,255,255,.08); }
+  .admin-avatar { width:52px; height:52px; border-radius:14px; background:linear-gradient(135deg,#e85d04,#f97316); display:flex; align-items:center; justify-content:center; color:white; font-size:1.3rem; margin-bottom:.8rem; }
+  .admin-user-info h4 { color:white; font-size:.93rem; font-weight:600; }
+  .admin-user-info span { color:rgba(255,255,255,.4); font-size:.75rem; }
+  .admin-nav { list-style:none; }
+  .admin-nav li { margin-bottom:.25rem; }
+  .admin-nav li a { display:flex; align-items:center; gap:.7rem; color:rgba(255,255,255,.55); text-decoration:none; font-size:.86rem; font-weight:500; padding:.6rem .9rem; border-radius:10px; cursor:pointer; transition:all .2s; }
+  .admin-nav li a:hover { background:rgba(255,255,255,.07); color:white; }
+  .admin-nav li a.active { background:rgba(232,93,4,.18); color:#f97316; }
+  .admin-main { padding:2.5rem; background:#f8f9fb; overflow-y:auto; }
+  .admin-header { margin-bottom:2rem; }
+  .admin-header h2 { font-family:'DM Serif Display',serif; font-size:1.9rem; color:var(--navy); }
+  .admin-header p { color:var(--muted); font-size:.9rem; margin-top:.3rem; }
+  .admin-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem; }
+  .admin-metric { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:1.2rem 1.4rem; }
+  .admin-metric .am-icon { font-size:1.4rem; margin-bottom:.4rem; }
+  .admin-metric .am-num { font-family:'DM Serif Display',serif; font-size:2rem; color:var(--navy); }
+  .admin-metric .am-label { font-size:.78rem; color:var(--muted); font-weight:500; margin-top:.15rem; }
+
+  /* Formulario agregar */
+  .add-doctor-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:2rem; margin-bottom:2rem; }
+  .add-doctor-card h3 { font-size:1.1rem; font-weight:700; color:var(--navy); margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:.5rem; }
+  .admin-form-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin-bottom:1rem; }
+  .admin-form-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+  .btn-add { background:var(--accent); color:white; border:none; padding:.8rem 2rem; border-radius:10px; font-size:.95rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s; display:flex; align-items:center; gap:.5rem; }
+  .btn-add:hover { background:#c2410c; transform:translateY(-1px); }
+
+  /* Tabla */
+  .doctors-table-card { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:2rem; overflow-x:auto; }
+  .doctors-table-card h3 { font-size:1.1rem; font-weight:700; color:var(--navy); margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .doctors-table-card h3 span { font-size:.82rem; font-weight:500; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; }
+  th { background:var(--cream); padding:.75rem 1rem; text-align:left; font-size:.75rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; border-bottom:2px solid var(--border); white-space:nowrap; }
+  td { padding:.85rem 1rem; font-size:.88rem; color:var(--text); border-bottom:1px solid var(--border); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(13,148,136,.025); }
+  .doc-name-cell { display:flex; align-items:center; gap:.7rem; }
+  .doc-mini-avatar { width:34px; height:34px; border-radius:8px; background:linear-gradient(135deg,var(--navy),var(--teal)); display:flex; align-items:center; justify-content:center; color:white; font-size:.9rem; flex-shrink:0; }
+  .btn-delete { background:rgba(220,38,38,.08); color:var(--danger); border:1px solid rgba(220,38,38,.2); padding:.35rem .85rem; border-radius:8px; font-size:.78rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s; }
+  .btn-delete:hover { background:var(--danger); color:white; }
+
+  /* ══ MODALES ══ */
+  .modal-overlay { position:fixed; inset:0; background:rgba(10,22,40,.72); display:flex; align-items:center; justify-content:center; z-index:1000; backdrop-filter:blur(5px); opacity:0; pointer-events:none; transition:opacity .25s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal-box { background:white; border-radius:22px; padding:2.5rem; width:100%; max-width:420px; position:relative; transform:translateY(24px); transition:transform .3s; box-shadow:0 28px 70px rgba(10,22,40,.28); }
+  .modal-overlay.open .modal-box { transform:translateY(0); }
+  .modal-lock { font-size:3.2rem; text-align:center; margin-bottom:1rem; }
+  .modal-box h2 { font-family:'DM Serif Display',serif; font-size:1.5rem; color:var(--navy); text-align:center; margin-bottom:.4rem; }
+  .modal-box > p { color:var(--muted); font-size:.86rem; text-align:center; margin-bottom:1.8rem; line-height:1.6; }
+  .modal-input { width:100%; padding:.9rem 1rem; border:2px solid var(--border); border-radius:12px; font-size:1.3rem; font-family:'DM Sans',sans-serif; text-align:center; letter-spacing:.5rem; outline:none; transition:border-color .2s; color:var(--navy); }
+  .modal-input:focus { border-color:var(--teal); }
+  .modal-input.error { border-color:var(--danger); animation:shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .modal-error { color:var(--danger); font-size:.82rem; text-align:center; margin-top:.6rem; min-height:1.1rem; font-weight:600; }
+  .modal-btn { width:100%; margin-top:1.3rem; background:var(--navy); color:white; border:none; padding:.9rem; border-radius:12px; font-size:1rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s; }
+  .modal-btn:hover { background:var(--teal); }
+  .modal-close { position:absolute; top:1rem; right:1rem; background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--muted); line-height:1; }
+  /* Delete confirm modal */
+  .delete-box { background:white; border-radius:20px; padding:2rem; max-width:360px; width:100%; text-align:center; box-shadow:0 24px 60px rgba(10,22,40,.25); transform:translateY(24px); transition:transform .3s; }
+  .modal-overlay.open .delete-box { transform:translateY(0); }
+  .delete-box h3 { font-family:'DM Serif Display',serif; font-size:1.3rem; color:var(--navy); margin-bottom:.5rem; }
+  .delete-box p { color:var(--muted); font-size:.87rem; margin-bottom:1.5rem; line-height:1.6; }
+  .delete-btn-row { display:flex; gap:.8rem; }
+  .btn-cancel { flex:1; background:var(--cream); color:var(--text); border:1.5px solid var(--border); padding:.72rem; border-radius:10px; font-size:.9rem; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; }
+  .btn-cancel:hover { background:var(--border); }
+  .btn-confirm-del { flex:1; background:var(--danger); color:white; border:none; padding:.72rem; border-radius:10px; font-size:.9rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background .2s; }
+  .btn-confirm-del:hover { background:#b91c1c; }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:2rem; right:2rem; color:white; padding:1rem 1.5rem; border-radius:12px; font-size:.88rem; font-weight:500; box-shadow:0 8px 32px rgba(0,0,0,.25); transform:translateY(100px); opacity:0; transition:all .35s cubic-bezier(.34,1.56,.64,1); z-index:9999; display:flex; gap:.7rem; align-items:center; min-width:240px; }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  @media(max-width:768px) {
+    .appointment-layout { grid-template-columns:1fr; padding:1rem; }
+    .metrics,.admin-metrics { grid-template-columns:1fr 1fr; }
+    .admin-form-grid,.admin-form-grid2 { grid-template-columns:1fr; }
+    .dashboard-layout,.admin-layout { grid-template-columns:1fr; }
+    .sidebar,.admin-sidebar { display:none; }
+    .form-row,.doctors-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="logo">Medi<span>Citas</span></div>
+  <ul>
+    <li><a onclick="showScreen('home')" id="nav-home" class="active">Inicio</a></li>
+    <li><a onclick="showScreen('doctors')" id="nav-doctors">Médicos</a></li>
+    <li><a onclick="showScreen('appointment')" id="nav-appointment">Solicitar Cita</a></li>
+    <li><a onclick="showScreen('dashboard')" id="nav-dashboard">Mi Panel</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:.6rem">
+    <button class="nav-admin-btn" id="adminNavBtn" onclick="openAdminLogin()">🔐 Admin</button>
+    <button class="nav-btn" onclick="showScreen('appointment')">+ Nueva Cita</button>
+  </div>
+</nav>
+
+<!-- ══════════ PANTALLA 1: INICIO ══════════ -->
+<div id="screen-home" class="screen active">
+  <div class="hero">
+    <div class="hero-badge">🏥 Sistema Digital de Gestión Médica</div>
+    <h1>Citas médicas <em>sin filas,</em><br>sin esperas.</h1>
+    <p>Agenda tu consulta en minutos, elige tu médico favorito y recibe recordatorios automáticos. Tu salud, a un clic.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="showScreen('appointment')">Solicitar Cita Ahora</button>
+      <button class="btn-outline" onclick="showScreen('doctors')">Ver Médicos Disponibles</button>
+    </div>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><strong id="stat-esp">7</strong><span>Especialidades</span></div>
+    <div class="stat"><strong id="stat-doc">6</strong><span>Médicos activos</span></div>
+    <div class="stat"><strong>3,200+</strong><span>Citas agendadas</span></div>
+    <div class="stat"><strong>98%</strong><span>Satisfacción</span></div>
+  </div>
+  <div class="section">
+    <div class="section-label">¿Cómo funciona?</div>
+    <div class="section-title">Todo lo que necesitas,<br>en un solo lugar.</div>
+    <div class="features-grid">
+      <div class="feature-card"><div class="feature-icon icon-teal">📅</div><h3>Agenda en línea</h3><p>Selecciona especialidad, médico, fecha y hora desde cualquier dispositivo, las 24 horas del día.</p></div>
+      <div class="feature-card"><div class="feature-icon icon-navy">🔍</div><h3>Disponibilidad en tiempo real</h3><p>Visualiza los horarios disponibles de cada médico en tiempo real. Sin sorpresas ni traslapes.</p></div>
+      <div class="feature-card"><div class="feature-icon icon-accent">🔔</div><h3>Recordatorios automáticos</h3><p>Recibe notificaciones por correo y SMS 24 horas y 1 hora antes de tu cita.</p></div>
+      <div class="feature-card"><div class="feature-icon icon-teal">📂</div><h3>Historial de citas</h3><p>Accede a tu historial completo de consultas, diagnósticos y próximas citas en tu panel personal.</p></div>
+      <div class="feature-card"><div class="feature-icon icon-navy">🔒</div><h3>Datos seguros</h3><p>Tu información médica está protegida con encriptación de extremo a extremo.</p></div>
+      <div class="feature-card"><div class="feature-icon icon-accent">📈</div><h3>Escalable</h3><p>Agrega nuevas especialidades, sedes y médicos sin límites gracias a su arquitectura modular.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PANTALLA 2: SOLICITAR CITA ══════════ -->
+<div id="screen-appointment" class="screen">
+  <div class="page-header">
+    <div class="breadcrumb">🏠 Inicio <span>›</span> Solicitar Cita</div>
+    <h2>Nueva Cita Médica</h2>
+    <p>Completa el formulario en 3 simples pasos.</p>
+  </div>
+  <div class="appointment-layout">
+    <div class="form-card">
+      <div class="steps">
+        <div class="step active" id="step1"><div class="step-num">1</div><div class="step-label">Datos</div></div>
+        <div class="step" id="step2"><div class="step-num">2</div><div class="step-label">Médico</div></div>
+        <div class="step" id="step3"><div class="step-num">3</div><div class="step-label">Confirmar</div></div>
+      </div>
+      <div id="formStep1">
+        <h3>👤 Datos del Paciente</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Nombre completo</label><input type="text" id="p-name" placeholder="Ej. María García López" oninput="updateSummary()"></div>
+          <div class="form-group"><label>DPI / Pasaporte</label><input type="text" placeholder="1234567890101"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Teléfono</label><input type="tel" id="p-phone" placeholder="+502 5555-0000" oninput="updateSummary()"></div>
+          <div class="form-group"><label>Correo electrónico</label><input type="email" id="p-email" placeholder="paciente@correo.com" oninput="updateSummary()"></div>
+        </div>
+        <div class="form-group">
+          <label>Especialidad requerida</label>
+          <select id="p-specialty" onchange="updateSummary()">
+            <option value="">-- Seleccionar especialidad --</option>
+            <option>Medicina General</option><option>Cardiología</option><option>Pediatría</option>
+            <option>Ginecología</option><option>Ortopedia</option><option>Neurología</option><option>Dermatología</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Motivo de consulta (opcional)</label><textarea rows="3" placeholder="Describe brevemente tu motivo de consulta..."></textarea></div>
+        <button class="btn-primary" onclick="nextStep(2)" style="width:100%">Siguiente → Seleccionar Médico</button>
+      </div>
+      <div id="formStep2" style="display:none">
+        <h3>🩺 Seleccionar Médico y Horario</h3>
+        <div class="form-group"><label>Médicos disponibles</label><div class="doctors-grid" id="doctorsGridAppt"></div></div>
+        <div class="form-group" style="margin-top:1.5rem"><label>Fecha de la cita</label><input type="date" id="p-date" onchange="updateSummary()"></div>
+        <div class="form-group">
+          <label>Horario disponible</label>
+          <div class="time-slots">
+            <div class="slot" onclick="selectSlot(this)">08:00</div><div class="slot" onclick="selectSlot(this)">08:30</div>
+            <div class="slot unavailable">09:00</div><div class="slot" onclick="selectSlot(this)">09:30</div>
+            <div class="slot unavailable">10:00</div><div class="slot" onclick="selectSlot(this)">10:30</div>
+            <div class="slot" onclick="selectSlot(this)">11:00</div><div class="slot unavailable">14:00</div>
+            <div class="slot" onclick="selectSlot(this)">14:30</div><div class="slot" onclick="selectSlot(this)">15:00</div>
+            <div class="slot" onclick="selectSlot(this)">15:30</div><div class="slot" onclick="selectSlot(this)">16:00</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:1rem;margin-top:1.5rem">
+          <button class="btn-outline" onclick="nextStep(1)" style="color:var(--navy);border-color:var(--border);flex:1">← Atrás</button>
+          <button class="btn-primary" onclick="nextStep(3)" style="flex:2">Siguiente → Confirmar</button>
+        </div>
+      </div>
+      <div id="formStep3" style="display:none">
+        <h3>✅ Confirmar Cita</h3>
+        <div style="background:var(--warm);border-radius:12px;padding:1.3rem;margin-bottom:1.5rem;border:1px solid rgba(13,148,136,.15)">
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Resumen de tu cita</p>
+          <div class="summary-item"><span>Paciente</span><span id="conf-name">—</span></div>
+          <div class="summary-item"><span>Médico</span><span id="conf-doctor">—</span></div>
+          <div class="summary-item"><span>Fecha</span><span id="conf-date">—</span></div>
+          <div class="summary-item"><span>Hora</span><span id="conf-time">—</span></div>
+          <div class="summary-item"><span>Recordatorio</span><span>Email + SMS ✓</span></div>
+        </div>
+        <div class="form-group"><label>¿Tienes alguna nota adicional?</label><textarea rows="3" placeholder="Alergias, medicamentos actuales, etc."></textarea></div>
+        <div style="background:rgba(5,150,105,.06);border:1px solid rgba(5,150,105,.2);border-radius:10px;padding:1rem;margin-bottom:1.5rem;font-size:.83rem;color:var(--success);">
+          🔔 <strong>Recordatorios activados:</strong> Recibirás un email y SMS 24h y 1h antes de tu cita.
+        </div>
+        <div style="display:flex;gap:1rem">
+          <button class="btn-outline" onclick="nextStep(2)" style="color:var(--navy);border-color:var(--border);flex:1">← Atrás</button>
+          <button class="btn-primary" onclick="confirmAppointment()" style="flex:2">🎉 Confirmar Cita</button>
+        </div>
+      </div>
+    </div>
+    <div class="summary-card">
+      <h3>📋 Resumen</h3>
+      <div class="summary-item"><span>Paciente</span><span id="s-name">—</span></div>
+      <div class="summary-item"><span>Contacto</span><span id="s-contact">—</span></div>
+      <div class="summary-item"><span>Especialidad</span><span id="s-specialty">—</span></div>
+      <hr class="summary-divider">
+      <div class="summary-item"><span>Médico</span><span id="s-doctor">Sin seleccionar</span></div>
+      <div class="summary-item"><span>Fecha</span><span id="s-date">—</span></div>
+      <div class="summary-item"><span>Hora</span><span id="s-time">Sin seleccionar</span></div>
+      <hr class="summary-divider">
+      <div class="summary-item"><span>Costo consulta</span><span>Q. 350.00</span></div>
+      <div class="summary-item" style="margin-top:.5rem"><span style="font-weight:700;color:var(--navy)">Total</span><span style="font-size:1.1rem;font-weight:700;color:var(--teal)">Q. 350.00</span></div>
+      <div style="margin-top:1.5rem;font-size:.78rem;color:var(--muted);line-height:1.6;padding:1rem;background:var(--warm);border-radius:10px;">💡 El pago se realiza directamente en la clínica el día de tu cita.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PANTALLA 3: PANEL PACIENTE ══════════ -->
+<div id="screen-dashboard" class="screen">
+  <div class="dashboard-layout">
+    <div class="sidebar">
+      <div class="user-info"><div class="user-avatar">MG</div><h4>María García</h4><span>Paciente #P-2025-084</span></div>
+      <ul class="sidebar-nav">
+        <li><a class="active">📊 Mi Panel</a></li>
+        <li><a onclick="showScreen('appointment')">📅 Nueva Cita</a></li>
+        <li><a>📂 Historial</a></li>
+        <li><a>👨‍⚕️ Mis Médicos</a></li>
+        <li><a>🔔 Notificaciones <span style="background:var(--accent);color:white;border-radius:100px;padding:.1rem .5rem;font-size:.68rem;margin-left:.3rem">3</span></a></li>
+        <li><a>⚙️ Configuración</a></li>
+        <li><a onclick="showScreen('home')" style="margin-top:2rem">🚪 Cerrar sesión</a></li>
+      </ul>
+    </div>
+    <div class="dashboard-main">
+      <div class="dashboard-header"><h2>Buenos días, María 👋</h2><p>Lunes, 24 de febrero de 2025 · Tienes 2 citas próximas esta semana.</p></div>
+      <div class="notification-bar"><div class="notif-icon">🔔</div><p>Recordatorio: Tu cita con la <strong>Dra. Ana Méndez</strong> es mañana a las <strong>10:30 AM</strong>. ¡No olvides llevar tus exámenes!</p></div>
+      <div class="metrics">
+        <div class="metric-card"><div class="metric-icon" style="background:rgba(13,148,136,.1)">📅</div><div><h3>2</h3><p>Citas próximas</p></div></div>
+        <div class="metric-card"><div class="metric-icon" style="background:rgba(10,22,40,.08)">✅</div><div><h3>14</h3><p>Citas completadas</p></div></div>
+        <div class="metric-card"><div class="metric-icon" style="background:rgba(232,93,4,.1)">👩‍⚕️</div><div><h3>4</h3><p>Médicos visitados</p></div></div>
+      </div>
+      <div class="upcoming-section">
+        <div class="section-header"><h3>📅 Próximas Citas</h3><a onclick="showScreen('appointment')">+ Agendar nueva</a></div>
+        <div class="appointment-item"><div class="appt-date"><strong>25</strong><span>Feb</span></div><div class="appt-info"><h4>Medicina General · Dra. Ana Méndez</h4><p>Control de presión arterial</p></div><div><div class="appt-time">10:30 AM</div><div class="badge badge-green" style="margin-top:.3rem">Confirmada</div></div></div>
+        <div class="appointment-item"><div class="appt-date"><strong>03</strong><span>Mar</span></div><div class="appt-info"><h4>Cardiología · Dr. Luis Ramos</h4><p>Seguimiento electrocardiograma</p></div><div><div class="appt-time">09:00 AM</div><div class="badge badge-yellow" style="margin-top:.3rem">Pendiente</div></div></div>
+      </div>
+      <div class="upcoming-section">
+        <div class="section-header"><h3>🕐 Historial Reciente</h3><a>Ver todo</a></div>
+        <div class="appointment-item"><div class="appt-date"><strong>10</strong><span>Feb</span></div><div class="appt-info"><h4>Pediatría · Dra. Sofía López</h4><p>Control de crecimiento</p></div><div><div class="appt-time">11:00 AM</div><div class="badge badge-blue" style="margin-top:.3rem">Completada</div></div></div>
+        <div class="appointment-item"><div class="appt-date"><strong>28</strong><span>Ene</span></div><div class="appt-info"><h4>Medicina General · Dra. Ana Méndez</h4><p>Consulta gripe y fiebre</p></div><div><div class="appt-time">08:30 AM</div><div class="badge badge-blue" style="margin-top:.3rem">Completada</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PANTALLA 4: MÉDICOS ══════════ -->
+<div id="screen-doctors" class="screen">
+  <div class="page-header">
+    <div class="breadcrumb">🏠 Inicio <span>›</span> Nuestros Médicos</div>
+    <h2>Nuestro Equipo Médico</h2>
+    <p>Especialistas certificados listos para atenderte.</p>
+  </div>
+  <div class="doctors-page">
+    <div class="filters" id="doctorFilters">
+      <button class="filter-btn active" onclick="filterDoctorPage(this,'')">Todos</button>
+    </div>
+    <div class="doctors-list" id="doctorsPublicList"></div>
+  </div>
+</div>
+
+<!-- ══════════ PANTALLA 5: PANEL ADMIN ══════════ -->
+<div id="screen-admin" class="screen">
+  <div class="admin-layout">
+    <div class="admin-sidebar">
+      <div class="admin-badge">🔐 Administrador</div>
+      <div class="admin-user-info">
+        <div class="admin-avatar">👨‍💼</div>
+        <h4>Admin General</h4>
+        <span>Clínica MediCitas</span>
+      </div>
+      <ul class="admin-nav">
+        <li><a class="active">👨‍⚕️ Gestión de Médicos</a></li>
+        <li><a>📅 Citas del día</a></li>
+        <li><a>📊 Reportes</a></li>
+        <li><a>⚙️ Configuración</a></li>
+        <li><a onclick="logoutAdmin()" style="margin-top:3rem;color:rgba(255,100,100,.65)">🚪 Cerrar sesión Admin</a></li>
+      </ul>
+    </div>
+    <div class="admin-main">
+      <div class="admin-header">
+        <h2>Panel de Administración 🔐</h2>
+        <p>Agrega o elimina médicos del sistema. Los cambios se reflejan en toda la clínica en tiempo real.</p>
+      </div>
+      <div class="admin-metrics">
+        <div class="admin-metric"><div class="am-icon">👨‍⚕️</div><div class="am-num" id="am-total">6</div><div class="am-label">Médicos registrados</div></div>
+        <div class="admin-metric"><div class="am-icon">🟢</div><div class="am-num" id="am-avail">5</div><div class="am-label">Disponibles hoy</div></div>
+        <div class="admin-metric"><div class="am-icon">🏥</div><div class="am-num" id="am-specs">7</div><div class="am-label">Especialidades</div></div>
+        <div class="admin-metric"><div class="am-icon">📅</div><div class="am-num">24</div><div class="am-label">Citas hoy</div></div>
+      </div>
+
+      <!-- FORMULARIO AGREGAR -->
+      <div class="add-doctor-card">
+        <h3>➕ Agregar Nuevo Médico al Sistema</h3>
+        <div class="admin-form-grid">
+          <div class="form-group">
+            <label>Nombre completo del médico</label>
+            <input type="text" id="new-name" placeholder="Ej. Dra. Claudia Torres">
+          </div>
+          <div class="form-group">
+            <label>Especialidad médica</label>
+            <select id="new-specialty">
+              <option value="">-- Seleccionar --</option>
+              <option>Medicina General</option><option>Cardiología</option><option>Pediatría</option>
+              <option>Ginecología</option><option>Ortopedia</option><option>Neurología</option>
+              <option>Dermatología</option><option>Oftalmología</option><option>Urología</option>
+              <option>Endocrinología</option><option>Oncología</option><option>Psiquiatría</option>
+              <option>Reumatología</option><option>Gastroenterología</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Disponibilidad</label>
+            <select id="new-avail">
+              <option value="hoy">🟢 Disponible hoy</option>
+              <option value="mañana">🟡 Disponible mañana</option>
+              <option value="no">🔴 No disponible hoy</option>
+            </select>
+          </div>
+        </div>
+        <div class="admin-form-grid2">
+          <div class="form-group">
+            <label>Calificación (1.0 – 5.0)</label>
+            <input type="number" id="new-rating" placeholder="4.8" min="1" max="5" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Número de pacientes atendidos</label>
+            <input type="number" id="new-patients" placeholder="150" min="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Áreas de atención (separadas por coma)</label>
+          <input type="text" id="new-tags" placeholder="Ej. Hipertensión, ECG, Prevención">
+        </div>
+        <button class="btn-add" onclick="addDoctor()">➕ Agregar Médico</button>
+      </div>
+
+      <!-- TABLA -->
+      <div class="doctors-table-card">
+        <h3>Médicos Registrados <span id="table-count">6 médicos</span></h3>
+        <table>
+          <thead><tr><th>Médico</th><th>Especialidad</th><th>Calificación</th><th>Pacientes</th><th>Disponibilidad</th><th>Eliminar</th></tr></thead>
+          <tbody id="doctorsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LOGIN ADMIN -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeAdminModal()">✕</button>
+    <div class="modal-lock">🔐</div>
+    <h2>Acceso Administrativo</h2>
+    <p>Ingresa la contraseña de administrador para gestionar el equipo médico de la clínica.</p>
+    <input type="password" class="modal-input" id="adminPassword" placeholder="••••" maxlength="20"
+      onkeydown="if(event.key==='Enter')checkAdminPassword()" oninput="clearPwError()">
+    <div class="modal-error" id="pwError"></div>
+    <button class="modal-btn" onclick="checkAdminPassword()">Ingresar al panel →</button>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR ELIMINACIÓN -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="delete-box">
+    <div style="font-size:2.8rem;margin-bottom:.6rem">🗑️</div>
+    <h3>¿Eliminar médico?</h3>
+    <p id="deleteModalMsg">Esta acción no se puede deshacer.</p>
+    <div class="delete-btn-row">
+      <button class="btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-msg">Listo.</span>
+</div>
+
+<script>
+// ════════════════════════════════
+//   BASE DE DATOS DE MÉDICOS
+// ════════════════════════════════
+let doctors = [
+  { id:1, name:'Dra. Ana Méndez',   specialty:'Medicina General', rating:4.9, patients:320, avail:'hoy',    tags:['Adultos','Control preventivo','Urgencias menores'], emoji:'👩‍⚕️' },
+  { id:2, name:'Dr. Luis Ramos',    specialty:'Cardiología',       rating:4.8, patients:210, avail:'hoy',    tags:['Hipertensión','ECG','Prevención'], emoji:'👨‍⚕️' },
+  { id:3, name:'Dra. Sofía López',  specialty:'Pediatría',         rating:5.0, patients:480, avail:'mañana', tags:['Neonatos','Control crecimiento','Vacunación'], emoji:'👩‍⚕️' },
+  { id:4, name:'Dr. Marco Paz',     specialty:'Ortopedia',         rating:4.7, patients:185, avail:'hoy',    tags:['Traumatología','Columna','Rehabilitación'], emoji:'👨‍⚕️' },
+  { id:5, name:'Dra. Karen Vidal',  specialty:'Neurología',        rating:4.9, patients:140, avail:'hoy',    tags:['Migraña','Epilepsia','Neuroimagen'], emoji:'👩‍⚕️' },
+  { id:6, name:'Dr. Roberto Chen',  specialty:'Dermatología',      rating:4.6, patients:260, avail:'no',     tags:['Acné','Psoriasis','Dermatoscopia'], emoji:'👨‍⚕️' },
+];
+let nextId = 7;
+let doctorToDelete = null;
+let activeFilter = '';
+let isAdminLoggedIn = false;
+
+// ── NAVEGACIÓN ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('nav ul li a').forEach(a => a.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + id);
+  if (navEl) navEl.classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'doctors')     { rebuildFilters(); renderPublicDoctors(); }
+  if (id === 'appointment') renderAppointmentDoctors();
+  if (id === 'admin')       renderAdminTable();
+}
+
+// ── HELPERS ──
+function availLabel(avail) {
+  if (avail === 'hoy')    return '🟢 Disponible hoy';
+  if (avail === 'mañana') return '🟡 Disponible mañana';
+  return '🔴 No disponible hoy';
+}
+function getEmoji(name) {
+  const n = name.toLowerCase();
+  return (n.includes('dra.') || n.includes('dña.') || n.includes('doctora')) ? '👩‍⚕️' : '👨‍⚕️';
+}
+
+// ── FILTROS DINÁMICOS (página médicos) ──
+function rebuildFilters() {
+  const specialties = [...new Set(doctors.map(d => d.specialty))];
+  const container = document.getElementById('doctorFilters');
+  container.innerHTML = `<button class="filter-btn ${activeFilter===''?'active':''}" onclick="filterDoctorPage(this,'')">Todos</button>`;
+  specialties.forEach(sp => {
+    container.innerHTML += `<button class="filter-btn ${activeFilter===sp?'active':''}" onclick="filterDoctorPage(this,'${sp}')">${sp}</button>`;
+  });
+}
+
+function filterDoctorPage(el, specialty) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  activeFilter = specialty;
+  renderPublicDoctors();
+}
+
+// ── RENDER: Página pública de médicos ──
+function renderPublicDoctors() {
+  const list = document.getElementById('doctorsPublicList');
+  const filtered = activeFilter ? doctors.filter(d => d.specialty === activeFilter) : doctors;
+  if (!filtered.length) {
+    list.innerHTML = '<p style="color:var(--muted);grid-column:1/-1;padding:2rem 0">No hay médicos en esta especialidad aún.</p>';
+    return;
+  }
+  list.innerHTML = filtered.map(d => `
+    <div class="doc-card" data-id="${d.id}">
+      <button class="btn-delete-card" onclick="askDelete(${d.id},event)" title="Eliminar médico">✕</button>
+      <div class="doc-header">
+        <div class="doc-avatar-lg">${d.emoji}</div>
+        <div>
+          <h3>${d.name}</h3>
+          <div class="specialty">${d.specialty}</div>
+          <div class="rating">⭐ ${d.rating.toFixed(1)} · ${d.patients} pacientes</div>
+        </div>
+      </div>
+      <div class="doc-tags">${d.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      <div class="doc-footer">
+        <span>${availLabel(d.avail)}</span>
+        <button class="btn-sm" onclick="showScreen('appointment')">Agendar</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── RENDER: Grid en formulario de cita ──
+function renderAppointmentDoctors() {
+  const grid = document.getElementById('doctorsGridAppt');
+  grid.innerHTML = doctors.map(d => `
+    <div class="doctor-card" onclick="selectDoctor(this,'${d.name.replace(/'/g,"\\'")}')">
+      <div class="doctor-avatar">${d.emoji}</div>
+      <h4>${d.name}</h4>
+      <span>${d.specialty}</span>
+      <div class="doctor-avail">${availLabel(d.avail)}</div>
+    </div>`).join('');
+}
+
+// ── RENDER: Tabla admin ──
+function renderAdminTable() {
+  const tbody = document.getElementById('doctorsTableBody');
+  tbody.innerHTML = doctors.map(d => `
+    <tr>
+      <td><div class="doc-name-cell"><div class="doc-mini-avatar">${d.emoji}</div><strong>${d.name}</strong></div></td>
+      <td>${d.specialty}</td>
+      <td>⭐ ${d.rating.toFixed(1)}</td>
+      <td>${d.patients}</td>
+      <td>${availLabel(d.avail)}</td>
+      <td><button class="btn-delete" onclick="askDelete(${d.id},null)">🗑️ Eliminar</button></td>
+    </tr>`).join('');
+  document.getElementById('table-count').textContent = doctors.length + ' médico' + (doctors.length !== 1 ? 's' : '');
+  updateMetrics();
+}
+
+function updateMetrics() {
+  const specs = [...new Set(doctors.map(d => d.specialty))].length;
+  document.getElementById('am-total').textContent = doctors.length;
+  document.getElementById('am-avail').textContent = doctors.filter(d => d.avail === 'hoy').length;
+  document.getElementById('am-specs').textContent = specs;
+  // Stats del inicio
+  document.getElementById('stat-doc').textContent = doctors.length;
+  document.getElementById('stat-esp').textContent = specs;
+}
+
+// ── AGREGAR MÉDICO ──
+function addDoctor() {
+  const name     = document.getElementById('new-name').value.trim();
+  const specialty= document.getElementById('new-specialty').value;
+  const avail    = document.getElementById('new-avail').value;
+  const rating   = parseFloat(document.getElementById('new-rating').value) || 4.5;
+  const patients = parseInt(document.getElementById('new-patients').value)  || 0;
+  const tagsRaw  = document.getElementById('new-tags').value;
+
+  if (!name)      { showToast('⚠️ Escribe el nombre del médico.',     '#d97706'); return; }
+  if (!specialty) { showToast('⚠️ Selecciona una especialidad.',      '#d97706'); return; }
+
+  const tags  = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [specialty];
+  const emoji = getEmoji(name);
+
+  doctors.push({ id: nextId++, name, specialty, rating, patients, avail, tags, emoji });
+
+  // Limpiar formulario
+  ['new-name','new-rating','new-patients','new-tags'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('new-specialty').value = '';
+  document.getElementById('new-avail').value = 'hoy';
+
+  renderAdminTable();
+  showToast('✅ ' + name + ' agregado con éxito al sistema.');
+}
+
+// ── ELIMINAR MÉDICO ──
+function askDelete(id, event) {
+  if (event) event.stopPropagation();
+  doctorToDelete = id;
+  const doc = doctors.find(d => d.id === id);
+  document.getElementById('deleteModalMsg').textContent =
+    `¿Eliminar a "${doc.name}" (${doc.specialty}) del sistema? Esta acción no se puede deshacer.`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  doctorToDelete = null;
+}
+
+function confirmDelete() {
+  if (!doctorToDelete) return;
+  const doc = doctors.find(d => d.id === doctorToDelete);
+  doctors = doctors.filter(d => d.id !== doctorToDelete);
+  closeDeleteModal();
+  renderAdminTable();
+  renderPublicDoctors();
+  rebuildFilters();
+  showToast('🗑️ ' + doc.name + ' eliminado del sistema.', '#dc2626');
+  doctorToDelete = null;
+}
+
+// ── MODAL ADMIN LOGIN ──
+function openAdminLogin() {
+  if (isAdminLoggedIn) { showScreen('admin'); return; }
+  document.getElementById('adminPassword').value = '';
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('adminPassword').classList.remove('error');
+  document.getElementById('adminModal').classList.add('open');
+  setTimeout(() => document.getElementById('adminPassword').focus(), 300);
+}
+
+function closeAdminModal() {
+  document.getElementById('adminModal').classList.remove('open');
+}
+
+function clearPwError() {
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('adminPassword').classList.remove('error');
+}
+
+function checkAdminPassword() {
+  const pw = document.getElementById('adminPassword').value;
+  if (pw === '1234') {
+    closeAdminModal();
+    isAdminLoggedIn = true;
+    const btn = document.getElementById('adminNavBtn');
+    btn.textContent = '🔓 Admin';
+    btn.classList.add('logged');
+    document.body.classList.add('admin-mode');
+    showScreen('admin');
+    renderAdminTable();
+    showToast('✅ Bienvenido al panel de administración.');
+  } else {
+    document.getElementById('pwError').textContent = '❌ Contraseña incorrecta. Inténtalo nuevamente.';
+    document.getElementById('adminPassword').classList.add('error');
+    document.getElementById('adminPassword').value = '';
+    document.getElementById('adminPassword').focus();
+  }
+}
+
+function logoutAdmin() {
+  isAdminLoggedIn = false;
+  document.body.classList.remove('admin-mode');
+  const btn = document.getElementById('adminNavBtn');
+  btn.textContent = '🔐 Admin';
+  btn.classList.remove('logged');
+  showScreen('home');
+  showToast('👋 Sesión de administrador cerrada correctamente.');
+}
+
+// ── FORMULARIO CITA ──
+let currentStep = 1, selectedDoctor = '', selectedTime = '';
+
+function nextStep(n) {
+  document.getElementById('formStep' + currentStep).style.display = 'none';
+  document.getElementById('step' + currentStep).classList.remove('active');
+  document.getElementById('step' + currentStep).classList.add('done');
+  currentStep = n;
+  document.getElementById('formStep' + n).style.display = 'block';
+  document.getElementById('step' + n).classList.add('active');
+  if (n === 3) populateConfirm();
+  updateSummary();
+}
+
+function selectDoctor(el, name) {
+  document.querySelectorAll('.doctor-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedDoctor = name;
+  document.getElementById('s-doctor').textContent = name;
+}
+
+function selectSlot(el) {
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTime = el.textContent;
+  document.getElementById('s-time').textContent = selectedTime;
+}
+
+function updateSummary() {
+  const name = document.getElementById('p-name').value || '—';
+  const phone = document.getElementById('p-phone').value || '';
+  const email = document.getElementById('p-email').value || '';
+  const specialty = document.getElementById('p-specialty').value || '—';
+  const date = document.getElementById('p-date') ? document.getElementById('p-date').value || '—' : '—';
+  document.getElementById('s-name').textContent = name;
+  document.getElementById('s-contact').textContent = phone || email || '—';
+  document.getElementById('s-specialty').textContent = specialty;
+  document.getElementById('s-date').textContent = date;
+}
+
+function populateConfirm() {
+  document.getElementById('conf-name').textContent = document.getElementById('p-name').value || '—';
+  document.getElementById('conf-date').textContent = document.getElementById('p-date').value || '—';
+  document.getElementById('conf-time').textContent = selectedTime || '—';
+  document.getElementById('conf-doctor').textContent = selectedDoctor || '—';
+}
+
+function confirmAppointment() {
+  showToast('🎉 ¡Cita confirmada! Recibirás un recordatorio por email y SMS.');
+  setTimeout(() => showScreen('dashboard'), 2000);
+}
+
+// ── TOAST ──
+function showToast(msg, bg = '#0a1628') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.style.background = bg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ── INICIO ──
+document.getElementById('p-date').min = new Date().toISOString().split('T')[0];
+renderPublicDoctors();
+renderAppointmentDoctors();
+rebuildFilters();
+updateMetrics();
+</script>
+</body>
+</html>
